@@ -137,6 +137,13 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ---
 
+## 深入了解
+
+架构说明见 **[ARCHITECTURE.md](./ARCHITECTURE.md)** —— 包括回环代理、请求改写、流式转发、
+模型目录与版本门机制。改造记录见 **[CHANGELOG.md](./CHANGELOG.md)**。
+
+---
+
 ## 目录结构
 
 | 路径 | 内容 |
