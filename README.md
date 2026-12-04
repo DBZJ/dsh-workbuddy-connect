@@ -137,6 +137,18 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ---
 
+## 已知问题：WorkBuddy 5.12+ 模型列表变空
+
+WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个消失，这是
+**插件找不到 WorkBuddy 真正的 Electron 程序**导致的（5.12 起 token 加密存储，
+插件需要借 Electron 取密钥，但注册表 `DisplayIcon` 指向的是启动器而非 Electron）。
+
+**修复运行 `WorkBuddyRepair.ps1` 即可**，无需降级 WorkBuddy，也无需改插件代码。
+
+详见 **[WORKBUDDY-5.12-FIX.md](./WORKBUDDY-5.12-FIX.md)**。
+
+---
+
 ## 深入了解
 
 架构说明见 **[ARCHITECTURE.md](./ARCHITECTURE.md)** —— 包括回环代理、请求改写、流式转发、
