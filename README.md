@@ -179,10 +179,63 @@ WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个�
 | `dsh-workbuddy-connect-0.10.0.tgz` | 可直接安装的 tarball |
 | `package.json` | 清单（已放宽 peer 范围） |
 | `cordis.patch.yml` | Cordis 组合补丁 |
+| `tools/sizes.mjs` | 磁盘占用统计脚本 |
 | `LICENSE` | MIT，Copyright (c) 2026 Corrine Hu |
 
 > **注意**：本仓库只有构建产物，**没有 `src/` 源码**。
 > 上游发布到 npm 的包即为打包后的 `lib/`，本分支在上游停更后无法获取源码，故保持产物形态。
+
+---
+
+## 维护：磁盘占用管理
+
+排查 WorkBuddy 兼容性问题时，很容易在本地堆下大量临时产物——解包的安装包、测试沙箱、反复下载的镜像。一次完整的排查过程实测能堆到 **7.8 GB**。
+
+### 什么该留
+
+| 保留 | 原因 | 典型大小 |
+|---|---|---|
+| `repo/` | 源码与已发布 tarball，唯一真相来源 | 2 MB |
+| 已安装的插件目录 | DSH 正在使用 | — |
+| WorkBuddy 安装包（当前版本） | **出问题时的恢复手段**，不用再等 WB 自己下载 | ~554 MB |
+| 登录态备份 | 出问题可回滚，很小 | < 20 KB |
+
+### 什么可删
+
+| 删除 | 说明 |
+|---|---|
+| `sandbox/` | 解包的测试环境，几个 GB，用完即弃 |
+| 旧版本安装包 | 已升级上去的版本 |
+| 一次性调试脚本 | 排查完就没用了 |
+
+### 实操
+
+统计当前占用（Node 脚本，避免中文路径在 PowerShell 里被编码破坏）：
+
+```bash
+node tools/sizes.mjs
+```
+
+清理：
+
+```bash
+# 测试沙箱（通常最大）
+rm -rf sandbox/
+
+# 旧版本安装包
+rm -f WorkBuddy-win32-x64-user-<旧版本>.exe
+```
+
+### 一个踩过的坑
+
+**不要只用 PowerShell 的 `Test-Path` 判断中文路径的文件是否存在。**
+
+实测中，路径含中文时 PowerShell 可能因编码问题返回 `False`，让人误判文件丢失。判断关键文件是否存在，用 `ls` 或 Node 更可靠：
+
+```bash
+ls repo/.git            # 可靠
+node -e "console.log(require('fs').existsSync('repo/.git'))"   # 可靠
+```
 
 ---
 
