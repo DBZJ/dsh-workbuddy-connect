@@ -5,6 +5,77 @@
 
 ---
 
+## 0.10.0 — 2026-12-14
+
+### 目标
+
+WorkBuddy 升级后 token 被服务端作废时，插件能**自动恢复**，不再需要用户手动重新登录。
+
+### 改动
+
+**两处，共约 20 行。**
+
+**1. `lib/index.js` — `chatCompletions` 加 401 重试**
+
+```js
+let result = await client.chatStream(credential, prepared, controller.signal);
+if (!result.ok && result.status === 401 && typeof store.refreshAfterUnauthorized === "function") {
+  try {
+    credential = await store.refreshAfterUnauthorized(credential);
+    result = await client.chatStream(credential, prepared, controller.signal);
+  } catch {}
+}
+```
+
+**2. `lib/host-heartbeat-*.js` — 新增 `refreshAfterUnauthorized()`**
+
+复用已有的 `refreshNow()` 和 `inflight` 去重机制，无 refreshToken 时直接返回原凭据。
+
+### 为什么要改
+
+插件的刷新判断只看本地时钟：
+
+```js
+needsRefresh(credential) {
+  return Date.now() + this.refreshMarginMs >= credential.expiresAtMs;
+}
+```
+
+但 WorkBuddy 升级会**在服务端作废 token**，而 JWT 的 `exp` 仍是未来时间。
+结果：插件认为 token 有效，一直用废 token，一直 401。
+
+### 实测证据
+
+同一台机器、同为 5.13.1，只换 token：
+
+| token | `/v3/config` | `/v2/chat/completions` |
+|---|---|---|
+| 作废的旧 token | 200 | **401** |
+| 重新登录后的新 token | 200 | **200** |
+
+**WorkBuddy 版本不是原因，token 失效才是。**
+
+### 循环安全
+
+重试**只做一次**。实测：
+
+```
+401 → 刷新 → 重试成功        refreshes=1  PASS
+刷新后仍是坏 token → 上报     refreshes=1  PASS: no loop
+```
+
+### 兼容性
+
+peer 范围不变（`>=0.1.7-rc.1 <0.4.0-0`），DSH 0.2.x / 0.3.x 均适用。
+身份补丁 `normalizeSystemIdentity` 保留完好。
+
+### 用户感知
+
+WorkBuddy 升级后第一次发消息，插件静默刷新并重试，**用户无感知**。
+仅当 refresh token 也被作废时才需要手动重新登录一次。
+
+---
+
 ## 0.9.0 — 2026-12-14
 
 ### 目标

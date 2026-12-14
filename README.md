@@ -13,7 +13,8 @@
 
 | 插件版本 | 适用 DSH | 说明 |
 |---|---|---|
-| **0.9.0**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | 新增 0.3.0 支持，已验证 0.2.2-rc.5 / 0.3.0-rc.1 |
+| **0.10.0**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | 401 自动刷新重试，WorkBuddy 升级后无需手动重新登录 |
+| 0.9.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 新增 0.3.0 支持，已验证 0.2.2-rc.5 / 0.3.0-rc.1 |
 | 0.8.0 | \>=0.1.7-rc.1 <0.3.0-0，即 0.2.x 全系列 | 放宽 peer 范围，已验证 rc.2 / rc.3 / rc.5 |
 | 0.7.9（上游） | 仅 `0.2.1-rc.2`（精确锁定） | 装到 rc.3+ 会报「与当前 dsh 不兼容」 |
 
@@ -86,7 +87,7 @@ $NODE = "$RT\dependencies\node\bin\node.exe"
 $PNPM = "$RT\dependencies\pnpm\bin\pnpm.mjs"
 
 cd $P
-& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.9.0.tgz"
+& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.10.0.tgz"
 ```
 
 > ⚠️ **必须传 `.tgz` 文件路径**，不要传文件夹路径。
@@ -97,11 +98,11 @@ cd $P
 把下面这段话发给你本机的 Agent：
 
 ```text
-请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.9.0
+请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.10.0
 （仓库：https://github.com/DBZJ/dsh-workbuddy-connect）：
 1. 先备份本机 DSH profile 的 package.json 与 pnpm-lock.yaml
-2. 用仓库内的 dsh-workbuddy-connect-0.9.0.tgz 安装，命令用 DSH 自带的 node + pnpm
-3. 装完验证四项：版本为 0.9.0、host-heartbeat 含 normalizeSystemIdentity、
+2. 用仓库内的 dsh-workbuddy-connect-0.10.0.tgz 安装，命令用 DSH 自带的 node + pnpm
+3. 装完验证四项：版本为 0.10.0、host-heartbeat 含 normalizeSystemIdentity、
    依赖写法是 file: 而非 link:、dsh.profile.bundles 含 dsh-workbuddy-connect
 4. 重启 DSH，确认模型选择器出现 WorkBuddy 分组，并陪我完成一次对话
 ```
@@ -111,7 +112,7 @@ cd $P
 ```powershell
 $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
-# 1. 版本应为 0.9.0
+# 1. 版本应为 0.10.0
 (Get-Content "$M\package.json" -Raw | ConvertFrom-Json).version
 
 # 2. 身份补丁应为 2
@@ -138,15 +139,16 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ---
 
-## 已知问题：WorkBuddy 5.13+ 对话失败（401）
+## 已修复：WorkBuddy 升级后对话 401
 
-WorkBuddy **5.13.0 及以上**版本会导致模型能列出、但发消息必然 401/502 失败。
+**0.10.0 起自动恢复，无需任何手动操作。**
 
-**这不是插件的问题**——已实测排除请求头、版本号、UA、域名等所有客户端因素。
+WorkBuddy 升级会在服务端作废 token，而 JWT 的过期时间仍在未来，导致插件
+误判"不需要刷新"并一直使用废 token。0.10.0 在收到 401 时强制刷新一次并重试一次。
 
-临时方案：**回退 WorkBuddy 到 5.12.3**，并拦截自动更新。
+如果你用的是 0.9.0 或更早版本，遇到此问题请升级到 0.10.0。
 
-详见 **[WORKBUDDY-5.13-ACP.md](./WORKBUDDY-5.13-ACP.md)**。
+详见 **[WORKBUDDY-401-AUTO-RECOVER.md](./WORKBUDDY-401-AUTO-RECOVER.md)**。
 
 ---
 
@@ -174,7 +176,7 @@ WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个�
 | 路径 | 内容 |
 |---|---|
 | `lib/` | 构建产物（打包后代码） |
-| `dsh-workbuddy-connect-0.9.0.tgz` | 可直接安装的 tarball |
+| `dsh-workbuddy-connect-0.10.0.tgz` | 可直接安装的 tarball |
 | `package.json` | 清单（已放宽 peer 范围） |
 | `cordis.patch.yml` | Cordis 组合补丁 |
 | `LICENSE` | MIT，Copyright (c) 2026 Corrine Hu |
