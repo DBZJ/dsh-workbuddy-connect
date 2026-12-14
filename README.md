@@ -138,6 +138,18 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ---
 
+## 已知问题：WorkBuddy 5.13+ 对话失败（401）
+
+WorkBuddy **5.13.0 及以上**版本会导致模型能列出、但发消息必然 401/502 失败。
+
+**这不是插件的问题**——已实测排除请求头、版本号、UA、域名等所有客户端因素。
+
+临时方案：**回退 WorkBuddy 到 5.12.3**，并拦截自动更新。
+
+详见 **[WORKBUDDY-5.13-ACP.md](./WORKBUDDY-5.13-ACP.md)**。
+
+---
+
 ## 已知问题：WorkBuddy 5.12+ 模型列表变空
 
 WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个消失，这是
