@@ -5,6 +5,75 @@
 
 ---
 
+## 0.11.0 — 2026-12-15
+
+### 目标
+
+修复 0.10.0 遗留的两个问题：**workbuddy 路由上任何带图片的请求必失败**，
+以及**心跳版本号恒为 `0.0.0`**。
+
+### 改动
+
+**1. `lib/index.js` — profile 缺 `requestImageBudgetCount`，贴图必报错**
+
+现象：在 workbuddy 路由下发带图的消息必失败，
+`Image request maxImageBytes must be a positive integer.`（`INVALID_ATTACHMENT_REF`）。
+且图片一旦进了历史，该会话后续每轮都复发。
+
+根因：宿主 `resolveImageRequestBudget()` 计算
+`Math.floor(maxRequestImageBytes / requestImageBudgetCount / 4) * 3`。
+插件是手工拼 profile、不走宿主 `resolveProfiles()`，它展开的 `REQUEST_IMAGE_BUDGETS` 里
+没有 `requestImageBudgetCount`，除到 `undefined` 得 `NaN`，`Math.min(NaN, …)` 仍是 `NaN`，
+直到附件服务的整数校验才被拦下。
+
+同时 `requestImageMaxBytes` 也是错的拼写：宿主在 `resolveProfiles()` 里把它改名成
+`maxImageBytes`；插件跳过那一步，于是这个键宿主根本不读，每一项都退到 1 MiB 兜底。
+
+```js
+ const REQUEST_IMAGE_BUDGETS = {
+   maxRequestImageBytes: 20971520,
++  requestImageBudgetCount: 20,
+   requestImagePixelBudget: 4194304,
+-  requestImageMaxBytes: 1048576
++  maxImageBytes: 1048576
+ };
+```
+
+**2. `lib/host-heartbeat-SJaZ33tR.js` — ESM 下没有 `__dirname`**
+
+0.10.0 把写死的 `"0.7.9"` 改成读 `package.json`，但用的是 `typeof __dirname === "string"`。
+本包是 ESM（`"type": "module"`），`__dirname` 不存在且 `typeof` 不抛错，只是 `undefined`，
+于是条件恒假、函数直接返回兜底 `"0.0.0"`。改用 `import.meta.url`：
+
+```js
+- const here = typeof __dirname === "string" ? __dirname : "";
+- const pkg = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8"));
++ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+```
+
+**3. `lib/client.js` — 更新提醒的当前版本号同样写死 `0.7.9`**
+
+浏览器包读不到 `package.json`，启动时用的是老字面量。宿主每次回包都带真实的
+`currentVersion`，于是在 `acceptResult()` 里采用它，缓存键也能对上。
+
+### 验证
+
+用宿主 `app.asar` 里的真实 `resolveImageRequestBudget()` 跑插件交出来的 profile：
+
+```
+0.10.0: maxImageBytes = NaN     -> Image request maxImageBytes must be a positive integer.
+0.11.0: maxImageBytes = 786432  -> PASS（另有 catalog resize 上限的模型同样 PASS）
+```
+
+`readConnectVersion()` 在 ESM 下实测返回 `0.11.0`；`node --check` 四个文件全过；
+身份补丁 `normalizeSystemIdentity` 2 处在位；peer 范围不变。
+
+### 附带
+
+新增 `tools/pack-tgz.mjs`：直接写 ustar 流生成 tarball，不走 `npm pack`
+（本机没有 npm/tsdown，`prepack` 会触发 `npm run build`）。
+
+---
 ## 0.10.0 — 2026-12-14
 
 ### 目标
