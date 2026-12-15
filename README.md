@@ -169,6 +169,8 @@ Image request maxImageBytes must be a positive integer.   (INVALID_ATTACHMENT_RE
 `requestImageBudgetCount`（宿主拿它做除数，缺失得 `NaN`），
 且把每图上限写成了宿主不读的 `requestImageMaxBytes`。0.11.0 补齐并改名。
 
+**实机已验证**（2026-12-15）：workbuddy 路由下贴一张 1422×985、1.83 MB 的 PNG，正常回应。
+
 ---
 
 ## 已修复：心跳版本号恒为 `0.0.0`（0.11.0）

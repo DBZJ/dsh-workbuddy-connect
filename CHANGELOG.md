@@ -68,6 +68,12 @@
 `readConnectVersion()` 在 ESM 下实测返回 `0.11.0`；`node --check` 四个文件全过；
 身份补丁 `normalizeSystemIdentity` 2 处在位；peer 范围不变。
 
+**实机验证（2026-12-15）**：重启 DSH 后在 workbuddy 路由
+（`provider: workbuddy` / `deepseek-v4.1-flash`）贴一张 1422×985、1,828,752 字节的 PNG，
+正常返回；会话日志 `session-869a44c1-…` 里该用户消息之后的 52 个事件中，
+`INVALID_ATTACHMENT_REF` 与 `maxImageBytes must be a positive integer` 出现 **0 次**。
+心跳文件同步变为 `pluginVersion: "0.11.0"`。
+
 ### 附带
 
 新增 `tools/pack-tgz.mjs`：直接写 ustar 流生成 tarball，不走 `npm pack`
