@@ -5,6 +5,77 @@
 
 ---
 
+## 0.12.2 — 2026-12-18
+
+### 目标
+
+**WorkBuddy 5.13.1 把 auth 文件迁到了新目录**，插件仍只读旧目录，于是读到一个
+已被服务端吊销的旧 token，表现为「API 密钥无效」。本版把新目录加入候选。
+
+### 问题
+
+WorkBuddy 5.13.1 迁移了登录态文件：
+
+```
+旧  %LOCALAPPDATA%\CodeBuddyExtension\Data\Public\auth\workbuddy-desktop.info
+新  ~/.workbuddy/auth/workbuddy-desktop.info        （旁边有 .migrated 标记）
+```
+
+插件的 `defaultDesktopAuthCandidates()` 的 win32 分支只有旧的两处
+（Local、Roaming），所以一直读着旧文件——而旧文件里的 token 已被服务端吊销：
+用那个 token 实测 `invalid_grant: refresh token revoked`。
+
+### 改动
+
+**1. `lib/host-heartbeat-*.js` — win32 候选加上新目录，且排在最前**
+
+```js
+if (process.platform === "win32") return [
+  join(home, ".workbuddy", "auth", "workbuddy-desktop.info"),
+  join(home, "AppData", "Local", ...),
+  join(home, "AppData", "Roaming", ...)
+];
+```
+
+两个变体（CN / AI）都受益，`desktopAuthCandidatesFor` 会替换 basename。
+
+**2. `tools/doctor.mjs` — 之前会误报「健康」**
+
+原来的 doctor **硬编码**了旧的 `AppData\Local` 路径，且从不调用上游；
+所以它读的是旧文件、还报 OK——而这正是排查时最误导的地方。
+
+现在：
+
+- 候选路径与插件一致（`WORKBUDDY_AUTH_FILE` → `.workbuddy/auth` → Local → Roaming）
+- 按顺序取**第一个存在的文件**，并打印全部候选的探测结果
+- 真的解密 token、**真的调一次 `/v3/config` 与 `/v2/chat/completions`**
+- 上游 401 时明确报「token 被拒」
+
+### 验证
+
+```
+6. auth file
+   候选（按探测顺序）:
+     EXISTS 11875B  ...\.workbuddy\auth\workbuddy-desktop.info
+     EXISTS 11875B  ...\AppData\Local\CodeBuddyExtension\...\workbuddy-desktop.info
+     missing       ...\AppData\Roaming\...\workbuddy-desktop.info
+   using C:\Users\...\.workbuddy\auth\workbuddy-desktop.info
+
+7. upstream call with that file's token
+   token decrypted (1655 chars)
+   GET /v3/config -> 200 (18 models)
+   POST /v2/chat/completions -> 200 text/event-stream
+```
+
+打补丁后的 store 实际选中的凭据来自新路径（`expiresAtMs` 为 2027-01-15，
+对得上新文件，而非旧文件的 2027-01-11）。
+
+### 用户感知
+
+**什么都不用做。** 不需要设 `WORKBUDDY_AUTH_FILE` 环境变量。
+
+---
+
 ## 0.12.1 — 2026-12-18
 
 ### 目标

@@ -13,7 +13,8 @@
 
 | 插件版本 | 适用 DSH | 说明 |
 |---|---|---|
-| **0.12.1**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | 同 0.12.0；另含 rc.4 兼容确认与 tools/doctor.mjs |
+| **0.12.2**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | 凭据候选路径加上 ~/.workbuddy/auth；doctor 实调上游 |
+| 0.12.1 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 同 0.12.0；另含 rc.4 兼容确认与 tools/doctor.mjs |
 | 0.12.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | WorkBuddy 升级后自动发现新版 Electron |
 | 0.11.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 修复贴图必报错；心跳版本号不再恒为 0.0.0 |
 | 0.10.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 401 自动刷新重试，WorkBuddy 升级后无需手动重新登录 |
@@ -92,7 +93,7 @@ $NODE = "$RT\dependencies\node\bin\node.exe"
 $PNPM = "$RT\dependencies\pnpm\bin\pnpm.mjs"
 
 cd $P
-& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.12.1.tgz"
+& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.12.2.tgz"
 ```
 
 > ⚠️ **必须传 `.tgz` 文件路径**，不要传文件夹路径。
@@ -103,11 +104,11 @@ cd $P
 把下面这段话发给你本机的 Agent：
 
 ```text
-请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.12.1
+请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.12.2
 （仓库：https://github.com/DBZJ/dsh-workbuddy-connect）：
 1. 先备份本机 DSH profile 的 package.json 与 pnpm-lock.yaml
-2. 用仓库内的 dsh-workbuddy-connect-0.12.1.tgz 安装，命令用 DSH 自带的 node + pnpm
-3. 装完验证四项：版本为 0.12.1、host-heartbeat 含 normalizeSystemIdentity、
+2. 用仓库内的 dsh-workbuddy-connect-0.12.2.tgz 安装，命令用 DSH 自带的 node + pnpm
+3. 装完验证四项：版本为 0.12.2、host-heartbeat 含 normalizeSystemIdentity、
    依赖写法是 file: 而非 link:、dsh.profile.bundles 含 dsh-workbuddy-connect
 4. 重启 DSH，确认模型选择器出现 WorkBuddy 分组，并陪我完成一次对话
 ```
@@ -117,7 +118,7 @@ cd $P
 ```powershell
 $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
-# 1. 版本应为 0.12.1
+# 1. 版本应为 0.12.2
 (Get-Content "$M\package.json" -Raw | ConvertFrom-Json).version
 
 # 2. 身份补丁应为 2
@@ -128,7 +129,7 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ## DSH 0.3.0-rc.4 兼容性
 
-**0.12.1 可直接用在 0.3.0-rc.4 上，无需改动**（代码与 0.12.0 相同）。
+**0.12.2 可直接用在 0.3.0-rc.4 上**。
 
 下载 rc.4 安装包解包后与 rc.3 逐字节比对：插件依赖的 4 个模块
 （`dsh-home-paths`、`dsh-llm`、`dsh-llm-pi-ai`、`dsh-host-webserver`）
@@ -231,7 +232,7 @@ WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个�
 | 路径 | 内容 |
 |---|---|
 | `lib/` | 构建产物（打包后代码） |
-| `dsh-workbuddy-connect-0.12.1.tgz` | 可直接安装的 tarball |
+| `dsh-workbuddy-connect-0.12.2.tgz` | 可直接安装的 tarball |
 | `package.json` | 清单（已放宽 peer 范围） |
 | `cordis.patch.yml` | Cordis 组合补丁 |
 | `tools/sizes.mjs` | 磁盘占用统计脚本 |
