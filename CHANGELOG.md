@@ -5,6 +5,61 @@
 
 ---
 
+## 0.12.3 — 2026-12-18
+
+### 目标
+
+**Windows 的 registry 发现不再因为「输出含中文」就整段回退 PowerShell**，
+并把发现预算从 10s 提到 25s。
+
+### 问题
+
+某台机器上没有设置 `WORKBUDDY_ELECTRON_BIN` 时，插件读不出 at-rest 密钥，
+表现为「连接不上」。
+
+原因在 `queryUninstallRoot`：
+
+```js
+const raw = await runTool(root, signal);
+if (isAsciiOnly(raw)) return raw.toString("utf8");
+return await runFallback(root, signal);   // 只要有一个非 ASCII 字节就整段改走 PowerShell
+```
+
+中文 Windows 上 `reg.exe` 的 `DisplayName` 含中文（例如 "腾讯文档"），
+**每个根都会触发一次 PowerShell 进程启动**。三个根各启动一次 PowerShell，
+实测加起来约 13.6s，而发现预算（`discoveryBudgetMs`）只有 10s ——
+于是每处都在 10.0 秒整超时，抛 `electron-discovery-incomplete`。
+
+设回环境变量则 0.34s 就成功，所以才被误认为是「环境变量的问题」。
+
+### 改动
+
+**1. 本地用系统 OEM 代码页解码，不再回退**
+
+新增 `decodeWithOemCodePage()` / `oemCodePageLabel()`：
+
+- 从 `HKLM\SYSTEM\CurrentControlSet\Control\Nls\CodePage` 的 `OEMCP` 读代码页（不启动进程）
+- 用 `TextDecoder` 解码，遇到 `\uFFFD` 视为不可靠 → 仍走原来的 PowerShell 兜底
+- 代码页到 TextDecoder 标签的映射表覆盖 437/850/852/866/874/932/936/949/950/1250-1258
+- 结果缓存（OEMCP 运行时不变化）
+
+**2. 预算与步骤超时**
+
+- `discoveryBudgetMs`: 10s → **25s**
+- `WINDOWS_REGISTRY_STEP_TIMEOUT_MS`: 10s → **15s**
+
+### 验证
+
+本机（OEMCP 936 / GBK）：
+
+```
+改前: resolved in 3019ms（三次 PowerShell 回退）
+改后: resolved in 1076ms（0 次 PowerShell）
+三根解码全部无 U+FFFD，HKCU 正确解出 "WorkBuddy 5.12.3"
+```
+
+---
+
 ## 0.12.2 — 2026-12-18
 
 ### 目标
