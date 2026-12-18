@@ -5,6 +5,55 @@
 
 ---
 
+## 0.12.0 之后 — 2026-12-18（文档与工具，插件代码未变）
+
+### 目标
+
+**确认 0.12.0 在 DSH 0.3.0-rc.4 下可用**，并补一个给别的机器用的自检脚本。
+
+### 兼容性确认（DSH 0.3.0-rc.4）
+
+下载 0.3.0-rc.4 安装包解包，与 rc.3 逐字节比对：
+
+| 模块 | 变化 |
+|---|---|
+| `dsh-home-paths` | 仅 `package.json` 版本号，**代码相同** |
+| `dsh-llm` | 仅 `package.json` |
+| `dsh-llm-pi-ai` | 仅 `package.json` |
+| `dsh-host-webserver` | 仅 `package.json` |
+
+插件依赖的 8 个符号全部还在，`pi-ai` 导出列表完全一致。
+**结论：0.12.0 无需改动即可用在 rc.4 上。**
+
+版本门下，rc.3 与 rc.4 都拦 `dsh-ops` 和 `dsh-oil-ui`，无新增。
+
+### 新增 `tools/doctor.mjs`
+
+给「装完插件、调 WB 报 API 密钥无效」的机器用的独立自检脚本。
+
+**为什么需要**：DSH 会把**任何 401** 都显示成「API 密钥无效」：
+
+```js
+if (status === 401 || status === 403) code = "AUTH";   // DSH 侧分类
+```
+
+而插件返回 401 只有两处：loopback bearer 校验失败（`unauthorized`）、
+`store.resolve()` 抛错（`not_signed_in`）。**所以看到那句话不等于 token 真失效**，
+它也可能是「找不到凭据」。
+
+脚本按插件真实顺序走一遍并报告卡在哪一步：
+
+1. 插件版本（**低于 0.12.0 会明确提示：那个版本没有自动发现**）
+2. `WORKBUDDY_ELECTRON_BIN` 是否还在
+3. WorkBuddy 安装（版本化 / 扁平布局）
+4. Electron 二进制
+5. at-rest 密钥
+6. 桌面凭据文件与插件自有副本
+
+只打印大小和状态码，不打印任何 token。
+
+---
+
 ## 0.12.0 — 2026-12-18
 
 ### 目标

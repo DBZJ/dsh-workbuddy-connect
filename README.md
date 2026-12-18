@@ -125,6 +125,18 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 ---
 
+## DSH 0.3.0-rc.4 兼容性
+
+**0.12.0 可直接用在 0.3.0-rc.4 上，无需改动。**
+
+下载 rc.4 安装包解包后与 rc.3 逐字节比对：插件依赖的 4 个模块
+（`dsh-home-paths`、`dsh-llm`、`dsh-llm-pi-ai`、`dsh-host-webserver`）
+**只有 `package.json` 的版本号变了，代码一行没动**；依赖的 8 个符号全部还在。
+
+详见 **[DSH-0.3.0-rc.4-COMPAT.md](./DSH-0.3.0-rc.4-COMPAT.md)**。
+
+---
+
 ## 兼容性验证记录
 
 以下均为**实机验证**，非静态推测：
