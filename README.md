@@ -13,7 +13,8 @@
 
 | 插件版本 | 适用 DSH | 说明 |
 |---|---|---|
-| **0.11.0**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | 修复贴图必报错；心跳版本号不再恒为 0.0.0 |
+| **0.12.0**（本仓库） | **\>=0.1.7-rc.1 <0.4.0-0**，即 0.2.x 与 0.3.x | WorkBuddy 升级后自动发现新版 Electron |
+| 0.11.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 修复贴图必报错；心跳版本号不再恒为 0.0.0 |
 | 0.10.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 401 自动刷新重试，WorkBuddy 升级后无需手动重新登录 |
 | 0.9.0 | \>=0.1.7-rc.1 <0.4.0-0，即 0.2.x 与 0.3.x | 新增 0.3.0 支持，已验证 0.2.2-rc.5 / 0.3.0-rc.1 |
 | 0.8.0 | \>=0.1.7-rc.1 <0.3.0-0，即 0.2.x 全系列 | 放宽 peer 范围，已验证 rc.2 / rc.3 / rc.5 |
@@ -90,7 +91,7 @@ $NODE = "$RT\dependencies\node\bin\node.exe"
 $PNPM = "$RT\dependencies\pnpm\bin\pnpm.mjs"
 
 cd $P
-& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.11.0.tgz"
+& $NODE $PNPM add "$OLDPWD\dsh-workbuddy-connect-0.12.0.tgz"
 ```
 
 > ⚠️ **必须传 `.tgz` 文件路径**，不要传文件夹路径。
@@ -101,11 +102,11 @@ cd $P
 把下面这段话发给你本机的 Agent：
 
 ```text
-请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.11.0
+请帮我安装并验证 DSH 插件 dsh-workbuddy-connect 0.12.0
 （仓库：https://github.com/DBZJ/dsh-workbuddy-connect）：
 1. 先备份本机 DSH profile 的 package.json 与 pnpm-lock.yaml
-2. 用仓库内的 dsh-workbuddy-connect-0.11.0.tgz 安装，命令用 DSH 自带的 node + pnpm
-3. 装完验证四项：版本为 0.11.0、host-heartbeat 含 normalizeSystemIdentity、
+2. 用仓库内的 dsh-workbuddy-connect-0.12.0.tgz 安装，命令用 DSH 自带的 node + pnpm
+3. 装完验证四项：版本为 0.12.0、host-heartbeat 含 normalizeSystemIdentity、
    依赖写法是 file: 而非 link:、dsh.profile.bundles 含 dsh-workbuddy-connect
 4. 重启 DSH，确认模型选择器出现 WorkBuddy 分组，并陪我完成一次对话
 ```
@@ -115,7 +116,7 @@ cd $P
 ```powershell
 $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
-# 1. 版本应为 0.11.0
+# 1. 版本应为 0.12.0
 (Get-Content "$M\package.json" -Raw | ConvertFrom-Json).version
 
 # 2. 身份补丁应为 2
@@ -139,6 +140,18 @@ $M = "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-workbuddy-connect"
 
 **rc.3 → rc.5 的 API 面比对**：6 个受管模块的 `lib/*.js` **逐字节相同**，
 仅 `package.json` 版本号变化；`PiAiAdapter` 基类文件 sha256 完全一致。
+
+---
+
+## 已修复：WorkBuddy 升级后自动找到新版 Electron（0.12.0）
+
+WorkBuddy 升级会删掉旧版本目录，而 `WORKBUDDY_ELECTRON_BIN` 里写的还是旧路径。
+0.12.0 起，**失效的环境变量会自动回退到发现逻辑**，并且发现逻辑认得版本化布局
+（`versions\<ver>\WorkBuddy-app.exe`）。
+
+**升级 WorkBuddy 后不需要任何手动操作。**
+
+详见 **[WORKBUDDY-ELECTRON-AUTODISCOVERY.md](./WORKBUDDY-ELECTRON-AUTODISCOVERY.md)**。
 
 ---
 
@@ -205,7 +218,7 @@ WorkBuddy 升级到 5.12.x 后，如果 DSH 里的 WorkBuddy 模型分组整个�
 | 路径 | 内容 |
 |---|---|
 | `lib/` | 构建产物（打包后代码） |
-| `dsh-workbuddy-connect-0.11.0.tgz` | 可直接安装的 tarball |
+| `dsh-workbuddy-connect-0.12.0.tgz` | 可直接安装的 tarball |
 | `package.json` | 清单（已放宽 peer 范围） |
 | `cordis.patch.yml` | Cordis 组合补丁 |
 | `tools/sizes.mjs` | 磁盘占用统计脚本 |

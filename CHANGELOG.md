@@ -5,6 +5,81 @@
 
 ---
 
+## 0.12.0 — 2026-12-18
+
+### 目标
+
+**WorkBuddy 升级后插件能自动找到新版本 Electron**，不再需要手动改环境变量。
+
+### 问题
+
+WorkBuddy 自 5.12 起把 Electron 放在版本化目录 `versions\<ver>\WorkBuddy-app.exe`，
+升级时会**删掉旧版本目录**。而 `WORKBUDDY_ELECTRON_BIN` 里写死的还是旧路径：
+
+```
+WORKBUDDY_ELECTRON_BIN = E:\WorkBuddy\versions\5.13.1\WorkBuddy-app.exe
+                                                            ↑ 升级后被删
+```
+
+旧代码遇到失效的显式路径**直接报错**，不会去找新版本，于是拿不到密钥、
+判定未登录、模型列表空。
+
+本机已踩过两次：5.12.3 → 5.13.1、5.13.1 → 5.13.2。
+
+### 为什么注册表自动发现也救不了
+
+1. 注册表 `DisplayIcon` 指向 `WorkBuddy.exe` —— 545 KB 的**启动器**，不是 Electron
+2. `inspectWindowsElectronCandidate` 只认 `WorkBuddy.exe` 这个名字，
+   而真程序叫 `WorkBuddy-app.exe`
+
+### 改动（两处，都在 `lib/host-heartbeat-*.js`）
+
+**1. 失效的显式路径改为回退到发现**
+
+```js
+if (this.explicitPath !== void 0 && isExecutable(this.explicitPath)) return this.explicitPath;
+```
+
+原来「路径不存在」就抛错，现在意味着「去找新的」。
+两条 throw 移进 `discovery === "none"` 的分支——那种情况才真的没辙。
+
+**2. 自动发现认得版本化布局**
+
+新增 `versionedElectronCandidates()`：从注册表路径推根目录 → 扫 `<root>\versions\*`，
+跳过点开头的暂存目录，**按版本号从新到旧**排序，同时尝试 `WorkBuddy.exe` 和 `WorkBuddy-app.exe`。
+
+`inspectWindowsElectronCandidate` 放宽文件名判断，接受 `-app.exe` 后缀。
+
+### 验证
+
+用的是**真正装好的 0.12.0**，把环境变量故意指回已删除的 5.13.1：
+
+```
+env var (stale): E:\WorkBuddy\versions\5.13.1\WorkBuddy-app.exe
+resolved:        E:\WorkBuddy\versions\5.13.2\workbuddy-app.exe
+PASS - auto-discovered the new version
+PASS - key helper works (44 chars)
+```
+
+环境变量完全没设也能找到：
+
+```
+env var: (unset)
+resolved: E:\WorkBuddy\versions\5.13.2\workbuddy-app.exe
+PASS - discovery works without the env var too
+```
+
+### 用户感知
+
+WorkBuddy 升级后插件自动切到新版本，**无需重设环境变量、重装插件或重启 DSH**。
+原来那个失效路径可以留着——现在它只是优先提示。
+
+### 未改动
+
+macOS 的发现逻辑（Spotlight，无版本化目录概念）。
+
+---
+
 ## 0.11.0 — 2026-12-15
 
 ### 目标
